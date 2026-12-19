@@ -1,0 +1,20 @@
+# Ask Spiro
+
+Ask Spiro is Spiro Pappadopoulos's personal site, with his writing on experience, stories and judgment in running restaurants.
+
+## Primary pages
+
+- Home and Q&A: https://askspiro.com/
+- About Spiro: https://askspiro.com/about/
+- Ask a question: https://askspiro.com/ask/
+- Privacy and question retention: https://askspiro.com/privacy/
+
+## Entity
+
+- Person @id: https://askspiro.com/#person
+- WebSite @id: https://askspiro.com/#website
+
+## Contact profiles
+
+- X: https://x.com/Spirocks
+- LinkedIn: https://www.linkedin.com/in/spiropappadopoulos/
