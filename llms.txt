@@ -9,6 +9,13 @@ Ask Spiro is Spiro Pappadopoulos's personal site, with his writing on experience
 - Ask a question: https://askspiro.com/ask/
 - Privacy and question retention: https://askspiro.com/privacy/
 
+## Launch Q&A (December 2026)
+
+- https://askspiro.com/q/three-server-moves-instead-of-give-great-service/
+- https://askspiro.com/q/stop-greeting-tables-with-menus/
+- https://askspiro.com/q/seven-things-guests-fall-in-love-with-a-restaurant/
+- https://askspiro.com/q/stop-asking-how-was-everything/
+
 ## Entity
 
 - Person @id: https://askspiro.com/#person
