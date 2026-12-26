@@ -24,4 +24,4 @@ node scripts/verify.mjs
 
 ## Deploy
 
-Cloudflare Pages: publish the repository root as a static site. `robots.txt` disallows all crawlers for this preview; each HTML page includes `noindex, nofollow`.
+Cloudflare Pages: publish the repository root as a static site. `robots.txt` allows crawlers and points to `https://askspiro.com/sitemap.xml`.

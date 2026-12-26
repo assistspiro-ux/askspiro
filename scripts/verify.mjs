@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Non-production verification for askspiro.com static preview scaffold.
+ * Production verification for askspiro.com static site.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -34,15 +34,73 @@ if (/dailygm/i.test(textBlob)) {
   errors.push("Found forbidden term 'dailygm' (case-insensitive) in site files.");
 }
 
+const bioV4Patterns = [
+  /Sauce Wings/i,
+  /Schlow Restaurant Group in Boston/i,
+  /work as an independent restaurant consultant/i,
+  /Independent Restaurant Consultant/,
+];
+for (const pattern of bioV4Patterns) {
+  if (pattern.test(textBlob)) {
+    errors.push(`Found outdated bio v4 wording: ${pattern}`);
+  }
+}
+if (!/Sauce Burgers/i.test(textBlob)) {
+  errors.push("Bio v5 wording missing: expected 'Sauce Burgers' in site files.");
+}
+if (!/locations in 4 states/i.test(textBlob)) {
+  errors.push("Bio v5 wording missing: expected 'locations in 4 states' in site files.");
+}
+
 if (/fonts\.googleapis\.com|fonts\.gstatic\.com/i.test(textBlob)) {
   errors.push("Found external Google Fonts references.");
+}
+
+if (/apps\.grok\.bot/i.test(textBlob)) {
+  errors.push("Found apps.grok.bot URL in site files (use askspiro.com only).");
 }
 
 for (const html of htmlFiles) {
   const rel = path.relative(root, html);
   const content = fs.readFileSync(html, "utf8");
-  if (!/<meta\s+name=["']robots["']\s+content=["']noindex,\s*nofollow["']/i.test(content)) {
-    errors.push(`${rel}: missing <meta name="robots" content="noindex, nofollow">`);
+  if (/noindex|nofollow/i.test(content)) {
+    errors.push(`${rel}: must not contain noindex/nofollow for production.`);
+  }
+  if (!/<link\s+rel=["']canonical["'][^>]+href=["']https:\/\/askspiro\.com\//i.test(content)) {
+    errors.push(`${rel}: missing canonical link to https://askspiro.com/...`);
+  }
+}
+
+const robotsTxt = fs.readFileSync(path.join(root, "robots.txt"), "utf8");
+if (!/^Allow:\s*\/\s*$/m.test(robotsTxt)) {
+  errors.push("robots.txt must contain 'Allow: /'.");
+}
+if (!/Sitemap:\s*https:\/\/askspiro\.com\/sitemap\.xml/i.test(robotsTxt)) {
+  errors.push("robots.txt must reference Sitemap: https://askspiro.com/sitemap.xml");
+}
+if (/^Disallow:\s*\/\s*$/m.test(robotsTxt)) {
+  errors.push("robots.txt must not Disallow: / for production.");
+}
+
+const CANONICAL_SITEMAP_URLS = [
+  "https://askspiro.com/",
+  "https://askspiro.com/about/",
+  "https://askspiro.com/ask/",
+  "https://askspiro.com/privacy/",
+  "https://askspiro.com/q/three-server-moves-instead-of-give-great-service/",
+  "https://askspiro.com/q/stop-greeting-tables-with-menus/",
+  "https://askspiro.com/q/seven-things-guests-fall-in-love-with-a-restaurant/",
+  "https://askspiro.com/q/stop-asking-how-was-everything/",
+];
+const sitemapPath = path.join(root, "sitemap.xml");
+if (!fs.existsSync(sitemapPath)) {
+  errors.push("Missing sitemap.xml at repo root.");
+} else {
+  const sitemap = fs.readFileSync(sitemapPath, "utf8");
+  for (const url of CANONICAL_SITEMAP_URLS) {
+    if (!sitemap.includes(`<loc>${url}</loc>`)) {
+      errors.push(`sitemap.xml missing URL: ${url}`);
+    }
   }
 }
 
@@ -89,7 +147,7 @@ for (const htmlPath of htmlFiles) {
     for (const item of items) {
       if (item["@type"] === "Person") {
         sawPerson = true;
-        if (item.jobTitle !== "Independent Restaurant Consultant") {
+        if (item.jobTitle !== "Restaurant Consultant") {
           errors.push(`Person jobTitle mismatch in ${path.relative(root, htmlPath)}`);
         }
         const sameAs = item.sameAs || [];
@@ -165,6 +223,49 @@ if (/mailto:/i.test(privacyHtml)) {
 }
 if (!/\/ask\//.test(privacyHtml) || !/removal request/i.test(privacyHtml)) {
   errors.push("privacy/index.html must direct removal requests to the Ask Spiro form at /ask/.");
+}
+
+const launchPostsPath = path.join(root, "scripts", ".launch-posts.json");
+const placeholderSlugs = [
+  "strongest-server-guests-vs-boh",
+  "should-i-promote-my-best-server-to-manager",
+  "gm-wants-raise-before-slow-season",
+  "worth-opening-second-location",
+];
+for (const slug of placeholderSlugs) {
+  if (fs.existsSync(path.join(root, "q", slug))) {
+    errors.push(`Placeholder post route still present: q/${slug}/`);
+  }
+}
+let launchSlugs = [];
+if (fs.existsSync(launchPostsPath)) {
+  launchSlugs = JSON.parse(fs.readFileSync(launchPostsPath, "utf8")).map((p) => p.slug);
+} else {
+  launchSlugs = [
+    "three-server-moves-instead-of-give-great-service",
+    "stop-greeting-tables-with-menus",
+    "seven-things-guests-fall-in-love-with-a-restaurant",
+    "stop-asking-how-was-everything",
+  ];
+}
+if (launchSlugs.length !== 4) {
+  errors.push("Expected exactly 4 launch posts in scripts/.launch-posts.json.");
+}
+for (const slug of launchSlugs) {
+  const postPath = path.join(root, "q", slug, "index.html");
+  if (!fs.existsSync(postPath)) {
+    errors.push(`Missing launch post: q/${slug}/index.html`);
+  }
+}
+const headshot1 = path.join(root, "images", "spiro-headshot.jpg");
+const headshot2 = path.join(root, "images", "spiro-headshot@2x.jpg");
+for (const hp of [headshot1, headshot2]) {
+  if (!fs.existsSync(hp) || fs.statSync(hp).size < 2000) {
+    errors.push(`Missing or empty headshot: ${path.relative(root, hp)}`);
+  }
+}
+if (/\bSP\b/.test(textBlob) && /portrait[^>]*aria-hidden[^>]*>SP</.test(textBlob)) {
+  errors.push("SP initials placeholder still present in portrait markup.");
 }
 
 console.log("Ask Spiro verification");
